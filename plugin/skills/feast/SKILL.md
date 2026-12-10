@@ -53,8 +53,7 @@ Workflow files carry the call order and the rules that make a result good, and n
 | Guest-facing Meta ad copy (`adCopy`) | `references/workflows/ad-copy-guest.md` |
 | Creator-recruitment ad copy (`recruitmentAdCopy`) | `references/workflows/ad-copy-creator.md` |
 | Publishing, pausing, budgeting or diagnosing Meta ads | `references/workflows/ads.md` |
-| Who a live ad set reaches; lookalike, website, engagement or customer-list audiences | `references/workflows/meta-targeting-audiences.md` |
-| Photos or posts from the restaurant's own Facebook Page ("use pictures from our Facebook") | `references/workflows/facebook-page-content.md` |
+| Who a live ad set reaches; lookalike, website, engagement or customer-list audiences; photos or posts from the restaurant's own Facebook Page | No tool. Feast agent sessions cover these with the `feast-playbooks` skill. Elsewhere, they are done in the dashboard or Meta Ads Manager |
 | A video ad or organic video: generate, pick a story, edit, approve | `references/workflows/videos.md` |
 | A format from an Instagram reel, post or carousel link ("make this a format", "one like this") | `references/workflows/formats.md` |
 | Creator sourcing: applicants, content, creatives, payouts, reimbursements, texting a creator | `references/workflows/creators.md` |
