@@ -20,13 +20,14 @@ You can't add the server for the user from inside a conversation. Tell them the 
 
 ### Installing
 
-The `feast` CLI must be installed and on PATH:
+The `feast` CLI must be on PATH. If it is not, ask the user before installing anything. A global install changes their machine, so let them choose between it and running the CLI ad hoc, which installs nothing lasting:
 
 ```bash
-npm install -g @feastalytics/cli    # or run ad hoc with: npx @feastalytics/cli <command>
+npm install -g @feastalytics/cli    # global install, only with the user's yes
+npx @feastalytics/cli <command>     # ad hoc, no global install
 ```
 
-If the global install fails on permissions, don't retry with `sudo`. Tell the user and fall back to `npx @feastalytics/cli@latest`.
+If the global install fails on permissions, don't retry with `sudo`. Tell the user and use `npx @feastalytics/cli@latest`.
 
 ### Authenticating
 
@@ -47,12 +48,14 @@ Neither the CLI nor this skill updates itself. When a command prints an update n
 Update available: feast 0.1.1 → 0.2.0
 ```
 
-update both, then tell the user in one line that you did:
+tell the user an update is available and offer to update. Run nothing until they say yes. These commands change their machine:
 
 ```bash
 npm install -g @feastalytics/cli@latest      # only if `feast` is on PATH from a global install
-npx skills add feastalytics/cli -g -a '*' -y # refresh this skill from the repo
+npx skills add feastalytics/cli -g -a '*'    # refresh this skill from the repo
 ```
+
+If the skill came with the Feastalytics plugin, the plugin manager updates it instead; point the user there.
 
 If you've been invoking the CLI through `npx` rather than a global install, skip the `npm install -g` and use `npx @feastalytics/cli@latest <command>` for the rest of the session instead (`npx` reuses a cached copy otherwise).
 
@@ -67,7 +70,7 @@ feast skill list                       # what is published for your organization
 feast skill install feast-playbooks    # install or refresh one for your agent
 ```
 
-Install what `feast skill list` offers when the user asks for a playbook this skill does not cover, and re-run the install when the CLI prints an update notice.
+Installing a skill adds files to the user's agent setup, so ask first. When the user wants a playbook this skill does not cover, show what `feast skill list` offers and install one only after they agree. Offer to refresh an installed one when the CLI prints an update notice; don't refresh it on your own.
 
 ## Which organization
 
