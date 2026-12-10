@@ -11,17 +11,19 @@ Operate a Feastalytics restaurant organization from Claude: campaigns, automatio
 
 Tool calls go to the Feastalytics API as the signed-in user and read or change that user's own organizations. Writes change production data for the restaurant, such as campaigns, automations and texts to guests. The skill tells Claude to confirm the organization and the change before any write. Privacy policy: https://feastalytics.com/legal/privacy
 
+## AI models behind some tools
+
+Some tools pass the request to an AI model that writes the result, run by Feastalytics through these providers:
+
+- **Anthropic (Claude)**: scripts, captions, ad copy, image layouts, website and post breakdowns, and other written results.
+- **OpenAI**: some generated ad images.
+- **ElevenLabs**: voiceovers, music and speech transcripts in videos.
+
+Reads such as campaign results and data queries return Feastalytics data and use no model.
+
 ## Changes to your machine
 
-Installing the plugin changes nothing outside the plugin itself: it adds no hooks, settings or other plugins.
-
-The skill can also drive the optional `feast` command line tool. Claude asks before every step that would make a lasting change, and runs it only after you agree:
-
-- installing or updating the CLI with `npm install -g @feastalytics/cli`
-- signing in with `feast login`, which saves your session under `~/.config/feast-cli`
-- installing or refreshing another Feastalytics skill with `feast skill install` or `npx skills add`
-
-Without the CLI everything works over the MCP server, and none of these steps is needed.
+Installing the plugin changes nothing outside the plugin itself: it adds no hooks, settings or other plugins, and the skill never installs or updates software. The optional `feast` command line tool and further Feastalytics skills are installed by you, from https://github.com/feastalytics/cli#install. If you use the CLI, `feast login` saves your session under `~/.config/feast-cli`.
 
 ## Support
 
