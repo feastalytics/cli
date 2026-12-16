@@ -67,7 +67,14 @@ Some things have no tool (firing an automation at a live member, pass image gene
 
 ## Link to what you touched
 
-After you create, change or publish something, close with links to see, edit or preview it, and lead with a link when asked where something lives. **Read `references/links.md` before writing any URL.** Dashboard routes don't follow the shape you'd guess, and a wrong link looks authoritative and 404s.
+After you create, change or publish something, close with links to see, edit or preview it, and lead with a link when asked where something lives. Reports and answers that only read data link too.
+
+Every Feast link has one of two shapes:
+
+- Dashboard: `https://feastalytics.com/<organizationId>/app/...`, for example `https://feastalytics.com/<organizationId>/app/campaigns/<campaignId>?panel=metrics`. The organization id (a UUID) is a path segment, never the referrer or subdomain, and there is no `app.feastalytics.com`.
+- Guest-facing pages: `https://<subdomain>.feastalytics.com/...`, for example `/campaign/<campaignId>`.
+
+**Read `references/links.md` before writing any other URL.** Dashboard routes don't follow the shape you'd guess, and a wrong link looks authoritative and 404s.
 
 ## When something fails
 
