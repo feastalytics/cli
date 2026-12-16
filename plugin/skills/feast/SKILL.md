@@ -67,7 +67,7 @@ Some things have no tool (firing an automation at a live member, pass image gene
 
 ## Link to what you touched
 
-After you create, change or publish something, close with links to see, edit or preview it, and lead with a link when asked where something lives. **Read `references/links.md` before writing any URL.** Dashboard routes don't follow the shape you'd guess, and a wrong link looks authoritative and 404s.
+After you create, change or publish something, close with links to see, edit or preview it, and lead with a link when asked where something lives. **Read `references/links.md` before writing any URL, including in reports that only read data.** Dashboard routes don't follow the shape you'd guess, and a wrong link looks authoritative and 404s.
 
 ## When something fails
 
