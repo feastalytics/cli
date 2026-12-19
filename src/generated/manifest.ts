@@ -28,7 +28,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "addContentIdeas",
       "domain": "content",
       "summary": "Put post ideas on the Content Calendar's ideas list, up to 100 at once.",
-      "description": "Put post ideas on the Content Calendar's ideas list, up to 100 at once. accountId is a content.instagramAccount from queryData. Each idea has a kind (reel, static or trial_reel; reel when left out), a short title, optional brief notes on what to make, and an optional formatId (a formats.format from queryData) it follows. Ideas sit on the ideas list with no media or date and never plan. A reel or trial reel idea goes to Content Studio on its own five minutes after it is added or last edited (productionStartAt), which starts a Video Editor 2 project and spends generation credits, so only add ideas the restaurant wants made; updateContentPost moves one to draft or ready later. Good for a start-of-month brainstorm: read formats.format and the restaurant's menu, footage and past posts first, then send the whole batch in one call. variationOf is the postId of a content.post made in Content Studio (projectId set) to make a variation of, instead of a new video; it starts from the version that was posted, else the approved one, else the video's current one. A variation starts from the source's story, voice, footage, sound and length. With a brief (up to 1000 characters) the brief is the change, like \"open on the cheese pull\" or \"say the price in the first line\"; with no brief the editor makes one small change on its own (a new opening shot, a reworded first line or headline, or one or two swapped shots). A variation is made right away, not after five minutes, costs much less than a new video since nothing is written or picked from scratch, and lands as a draft with its own Content Studio project (projectId); kind is trial_reel when left out and must be reel or trial_reel, and formatId defaults to the source post's. The source is never changed. projectId puts a Content Studio video that already exists (a videos.video projectId, Video Editor 2) on the calendar as it is, with nothing new made: the idea lands as a draft linked to that video, kind trial_reel when left out (reel or trial_reel), formatId from the idea or else the format the video was made from, and the brief kept as notes. If the video has a finished version, its caption is written and the account's auto-approval applies within a minute, as when a version finishes; otherwise both happen when it finishes. Refused when the video is already on the calendar, is for another brand than the account, or the idea also sends variationOf. Returns the posts in the order sent.",
+      "description": "Put post ideas on the Content Calendar's ideas list, up to 100 at once. accountId is a content.instagramAccount from queryData. Each idea has a kind (reel, static or trial_reel; reel when left out), a short title, optional brief notes on what to make, and an optional formatId (a formats.format from queryData) it follows. Ideas sit on the ideas list with no media or date and never plan. A reel or trial reel idea goes to Content Studio on its own five minutes after it is added or last edited (productionStartAt), which starts a Video Editor 2 project and spends generation credits, so only add ideas the restaurant wants made; updateContentPost moves one to draft or ready later. Good for a start-of-month brainstorm: read formats.format and the restaurant's menu, footage and past posts first, then send the whole batch in one call. variationOf is the postId of a content.post made in Content Studio (projectId set) to make a variation of, instead of a new video; it starts from the version that was posted, else the approved one, else the video's current one. A variation starts from the source's story, voice, footage, sound and length. With a brief (up to 1000 characters) the brief is the change, like \"open on the cheese pull\" or \"say the price in the first line\"; with no brief the editor makes one small change on its own (a new opening shot, a reworded first line or headline, or one or two swapped shots). A variation is made right away, not after five minutes, costs much less than a new video since nothing is written or picked from scratch, and lands as a draft with its own Content Studio project (projectId); kind is trial_reel when left out and must be reel or trial_reel, and formatId defaults to the source post's. The source is never changed. projectId puts a Content Studio video that already exists (a videos.video projectId, Video Editor 2) on the calendar as it is, with nothing new made: the idea lands as a draft linked to that video, kind trial_reel when left out (reel or trial_reel), formatId from the idea or else the format the video was made from, and the brief kept as notes. If the video has a finished version, its caption is written and the account's auto-approval applies within a minute, as when a version finishes; otherwise both happen when it finishes. Refused when the video is already on the calendar, is for another brand than the account, or the idea also sends variationOf. projectId can also be a statics studio project (sp_) or piece (spc_): the idea lands as a static draft with the approved piece's slides as its images. Send the pieceId when several pieces are approved; with none approved, approveStatic fills the images in later. Only single images and carousels in feed or square size. Returns the posts in the order sent.",
       "type": "mutation",
       "path": [
         "api",
@@ -102,6 +102,101 @@ export const CLI_MANIFEST: CliManifest = {
         "required": [
           "accountId",
           "ideas"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "id": "addCustomVoice",
+      "domain": "videos",
+      "summary": "Clone a person's voice from a recording so Video Editor 2 videos can be voiced in it.",
+      "description": "Clone a person's voice from a recording so Video Editor 2 videos can be voiced in it. It is usually the owner's voice, and only this organization can see and use it. recording is the recording to clone from: {\"type\":\"url\",\"url\":{\"url\":\"https://...\"}} for a public link (a Dropbox share link works as is), or {\"type\":\"file\",\"file\":{\"key\":...}} for a file put in this organization's files with getMediaUploadUrl (scope organizationFilePrivate keeps it private; pass the returned key). An audio or video file works (MP3, M4A, WAV, MOV, MP4 and the like); only its sound is used. Best is 1 to 2 minutes of the person talking naturally on their own, with no music and little background noise; it must have at least 10 seconds, and only the first 5 minutes are used. removeBackgroundNoise cleans up a noisy recording (it can make a clean one sound worse, so leave it off unless the room is loud). consent must be true: confirm with the human that the person whose voice it is agreed to have it cloned for the restaurant's videos before calling. Cloning takes a minute or two in the background. Returns the voice with status creating. Call listVideoVoices to see it: customVoices shows its status (ready or failed with failureReason), and once ready it is also in voices with its voiceId, which generateVideo voiceId, requestVideoEdit voice changes and setBrandDefaults voiceId take. An organization can have up to 10 custom voices; removeCustomVoice frees one.",
+      "type": "mutation",
+      "path": [
+        "api",
+        "bevyl",
+        "addCustomVoice"
+      ],
+      "inputJsonSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "recording": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "url"
+                  },
+                  "url": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "pattern": "^https\\:\\/\\/",
+                        "maxLength": 2000,
+                        "description": "A public https link to the audio or video file"
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "url"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "file"
+                  },
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "description": "The key getMediaUploadUrl returned for a file in this organization"
+                      }
+                    },
+                    "required": [
+                      "key"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "file"
+                ]
+              }
+            ]
+          },
+          "removeBackgroundNoise": {
+            "type": "boolean",
+            "default": false
+          },
+          "consent": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "required": [
+          "name",
+          "recording",
+          "consent"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       }
@@ -363,7 +458,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "approveStatic",
       "domain": "content",
       "summary": "Approve a still image or carousel so its slides go to the creative library as JPEGs.",
-      "description": "Approve a still image or carousel so its slides go to the creative library as JPEGs. Pass the pieceId from generateStatic, and optionally a versionId (the newest finished version by default). A piece is refused until its first version is finished. A version whose layout or vision checks found errors is refused with the errors listed; send them to requestStaticEdit as a note, or pass allowErrors to approve anyway. Returns the library keys in slide order.",
+      "description": "Approve a still image or carousel so its slides go to the creative library as JPEGs. Pass the pieceId from generateStatic, and optionally a versionId (the newest finished version by default). A piece is refused until its first version is finished. A version whose layout or vision checks found errors is refused with the errors listed; send them to requestStaticEdit as a note, or pass allowErrors to approve anyway. A Content Calendar post linked to the piece's project gets these slides as its images and is approved again, unless it has gone out. Returns the library keys in slide order and the postId it updated, if any.",
       "type": "mutation",
       "path": [
         "api",
@@ -1187,7 +1282,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "createFormat",
       "domain": "content",
       "summary": "Write a post format of your own, with a recipe like the catalog's.",
-      "description": "Write a post format of your own, with a recipe like the catalog's. kind is reel or static; name, an optional description, style and difficulty (easy, medium or hard) describe it; style is the format's category, which is how the pickers group formats. A reel takes one of on_screen_hook (the words carry the post, over any footage: a relatable line, an aesthetic line, a call to share or tag, or a guide with a label on each shot), trending_audio (the sound carries it: a song people know cut to its beats, a meme sound acted out, or a voiceover), staff_on_camera (the people are why it works: a skit, or someone talking to camera), events_news (an occasion carries it: an event, an opening, an offer, press or a giveaway), no_hook (the food or the place carries it, with or without a caption: a build, one great moment, a sizzle, a space tour), guests_story (real guests on camera, or the owner telling the story); a static takes one of food (the finished food or drink is the star), made (how a dish or drink is made, step by step), team (the staff and what they do), place (the room, the building and walking in), guests (guests, their reactions and their messages), news (openings, offers, giveaways, new items, milestones and press), community (events, recaps and the neighborhood), fun (memes, trends, skits and relatable posts), story (the owner's story and why the place exists). A version always takes its group's category, so style only matters for a group. sourceUrl is the Instagram or TikTok post it is based on, when there is one. extractionId is the fx_ id of your own ready formats.formatExtraction row when you are saving its draft (from extractFormatFromUrl): pass it so the pasted post's saved video or slides show as the format's example; the post must be the same kind as the format. A format is either a group (a reusable pattern several posts share) or a version of one group: the recipe for remaking one specific post in that group. parentFormatId names the group a version belongs to; leave it out or null for a group. The group must be a published organic format of the same kind that you can see, and it cannot itself be a version. When you save a pasted post whose match is a catalog format, make it a version of that format. recipe is the same shape as a catalog format's template in formats.format: visual is { type: reel, reel: { length, hook, beats: [{ label, seconds, direction, line? }], onScreenText, audio, voice (voiceover, raw or none), onCamera } } or { type: static, static: { layout, slides: [{ label, direction }], textOnImage, photoStyle } }, with caption { opening, body, close, example }, shots [{ subject (food, drink, ambience, exterior, preparation, staff, signage or misc), what }], needs [] and mistakes []. Write it the way the catalog recipes read: concrete directions a person filming could follow, with timings on reel beats. The format belongs to the person who wrote it and follows them to every organization they work in: they see it in formats.format, the Content Calendar's format browser and the Content Studio inspiration picker, and nobody else does. shareWithOrganization true (default false) also shares it with this organization's team, so teammates see it in those same places and can open it from a post or video made with it. Returns the format with its usr_ formatId, which addContentIdeas, updateContentPost and generateVideo's inspiration take. Change or retire it later with updateFormat.",
+      "description": "Write a post format of your own, with a recipe like the catalog's. kind is reel or static; name, an optional description, style and difficulty (easy, medium or hard) describe it; style is the format's category, which is how the pickers group formats. A reel takes one of on_screen_hook (the words carry the post, over any footage: a relatable line, an aesthetic line, a call to share or tag, or a guide with a label on each shot), trending_audio (the sound carries it: a song people know cut to its beats, a meme sound acted out, or a voiceover), staff_on_camera (the people are why it works: a skit, or someone talking to camera), events_news (an occasion carries it: an event, an opening, an offer, press or a giveaway), no_hook (the food or the place carries it, with or without a caption: a build, one great moment, a sizzle, a space tour), guests_story (real guests on camera, or the owner telling the story); a static takes one of no_edit (real photos posted as they are, with nothing written on them; the caption carries the words), simple (real photos with one short line on each: a dish's name, a one-liner, a question or a meme caption), layout (a designed graphic: a poster, a flyer, a split screen, a menu, a letter or a card of steps), screenshot (someone else's page posted as it is: an article, an award list or a review, cropped to the part about you). A version always takes its group's category, so style only matters for a group. sourceUrl is the Instagram or TikTok post it is based on, when there is one. extractionId is the fx_ id of your own ready formats.formatExtraction row when you are saving its draft (from extractFormatFromUrl): pass it so the pasted post's saved video or slides show as the format's example; the post must be the same kind as the format. A format is either a group (a reusable pattern several posts share) or a version of one group: the recipe for remaking one specific post in that group. parentFormatId names the group a version belongs to; leave it out or null for a group. The group must be a published organic format of the same kind that you can see, and it cannot itself be a version. When you save a pasted post whose match is a catalog format, make it a version of that format. recipe is the same shape as a catalog format's template in formats.format: visual is { type: reel, reel: { length, hook, beats: [{ label, seconds, direction, line? }], onScreenText, audio, voice (voiceover, raw or none), onCamera } } or { type: static, static: { layout, slides: [{ label, direction }], textOnImage, photoStyle } }, with caption { opening, body, close, example }, shots [{ subject (food, drink, ambience, exterior, preparation, staff, signage or misc), what }], needs [] and mistakes []. Write it the way the catalog recipes read: concrete directions a person filming could follow, with timings on reel beats. The format belongs to the person who wrote it and follows them to every organization they work in: they see it in formats.format, the Content Calendar's format browser and the Content Studio inspiration picker, and nobody else does. shareWithOrganization true (default false) also shares it with this organization's team, so teammates see it in those same places and can open it from a post or video made with it. Returns the format with its usr_ formatId, which addContentIdeas, updateContentPost and generateVideo's inspiration take. Change or retire it later with updateFormat.",
       "type": "mutation",
       "path": [
         "api",
@@ -1218,15 +1313,10 @@ export const CLI_MANIFEST: CliManifest = {
               {
                 "type": "string",
                 "enum": [
-                  "food",
-                  "made",
-                  "team",
-                  "place",
-                  "guests",
-                  "news",
-                  "community",
-                  "fun",
-                  "story",
+                  "no_edit",
+                  "simple",
+                  "layout",
+                  "screenshot",
                   "on_screen_hook",
                   "trending_audio",
                   "staff_on_camera",
@@ -1339,7 +1429,8 @@ export const CLI_MANIFEST: CliManifest = {
                                   "held",
                                   "opener",
                                   "labels",
-                                  "none"
+                                  "none",
+                                  "build"
                                 ]
                               },
                               "held": {
@@ -2052,7 +2143,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "generateStatic",
       "domain": "content",
       "summary": "Make still images or a carousel from the restaurant's own labelled photos.",
-      "description": "Make still images or a carousel from the restaurant's own labelled photos. Claude picks the photos, the layout and the words from the note, renders every slide and checks it by eye. kind is single or carousel (a carousel is one story told over its slides); variations makes 1 to 5 alternative pieces that differ in photo and angle. campaignId makes it for a campaign: its creative brief and offer are read, and its prices are allowed. amounts adds other dollar amounts the images may show; with no campaign and no amounts, no price, deal or free item is written. formatId follows a static format from the library. angleId adds it to an existing Content Studio angle next to that angle's videos; otherwise angleTitle names a new one. referrer is the brand for an organic post when the organization has more than one site. Returns the projectId and pieceIds; each piece takes a minute or two, then approveStatic puts it in the creative library.",
+      "description": "Make still images or a carousel from the restaurant's own labelled photos. Claude picks the photos, the layout and the words from the note, renders every slide and checks it by eye. kind is single or carousel (a carousel is one story told over its slides); variations makes 1 to 5 alternative pieces that differ in photo and angle. size is feed (4:5), square, landscape (4:3), story or print; left out, it is the format's usual post shape, else feed. campaignId makes it for a campaign: its creative brief and offer are read, and its prices are allowed. amounts adds other dollar amounts the images may show; with no campaign and no amounts, no price, deal or free item is written. formatId follows a static format from the library. The format's words decide what goes on the image (none for a plain photo, label for one small label, designed for a graphic with a headline); with no format, the studio keeps it simple, the photo alone or with one label, unless the note asks for a headline, an offer, a date or news. angleId adds it to an existing Content Studio angle next to that angle's videos; otherwise angleTitle names a new one. referrer is the brand for an organic post when the organization has more than one site. Returns the projectId and pieceIds; each piece takes a minute or two, then approveStatic puts it in the creative library.",
       "type": "mutation",
       "path": [
         "api",
@@ -2096,14 +2187,22 @@ export const CLI_MANIFEST: CliManifest = {
             "default": "single"
           },
           "size": {
-            "type": "string",
-            "enum": [
-              "feed",
-              "square",
-              "story",
-              "print"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "feed",
+                  "square",
+                  "landscape",
+                  "story",
+                  "print"
+                ]
+              },
+              {
+                "type": "null"
+              }
             ],
-            "default": "feed"
+            "default": null
           },
           "variations": {
             "type": "integer",
@@ -2195,7 +2294,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "generateVideo",
       "domain": "videos",
       "summary": "Start a Video Editor 2 video: a campaign ad or an organic post.",
-      "description": "Start a Video Editor 2 video: a campaign ad or an organic post. It is cut from the organization's labelled b-roll. Spends generation credits, so only with the human's explicit approval. Returns { projectId, pipelineStatus } at once. campaignId is the campaign the ad is for, or null for an organic post for the restaurant's own Instagram and TikTok, with no offer and no call to click. prompt (up to 5000 characters) is the idea for this video: the hook, the story, what to show and the tone. Claude writes three story options from it, and already reads the campaign's creative brief (its offer and call to action), the restaurant's notes, menu and reviews and every labelled clip, so don't repeat the brief. To set part of it yourself, put a line with only Campaign, Concept or CTA above that part's text; a Campaign part replaces the brief. referrer is the brand (one of the organization's sites) an organic post is for: required with campaignId null when the organization has more than one site, and ignored for a campaign video, which takes its campaign's site. The footage is always every labelled clip of the video's brand plus footage shared with every brand: queryData videos.footage lists it scene by scene, and a video copied into creativeLibraryBroll with getMediaUploadUrl's sourceUrl is labelled and used a few minutes later. angleId (from videos.video) adds a version to an existing angle; otherwise angleTitle names a new one, or the angle is named from the prompt. voiceId is an ElevenLabs voice from listVideoVoices (omit it for the default voice). voiceover false makes a video with no voiceover: the stories are short lines of on-screen text (3 to 8 words each) shown over the footage while the music plays, timed to the cut instead of to a voice, so leave music on; voiceId is then ignored. music sets the background music: type auto (the default: the editor writes a music brief that fits the story and generates an instrumental), type prompt with prompt.text to describe it yourself, or type none for no music; change it on a later version with requestVideoEdit (change kind music). formatId is a reel format from the library (queryData formats.format, ideally a level template): the video is built from it the way a Content Calendar idea with that format is: the editor reads its recipe, its examples and its required sound itself, and its voice decides voiceover when voiceover is not sent. Pass only the reference: write prompt as the idea for this restaurant (the dish, the angle, any extra details) and never copy the format's text into it. soundId is the audioId of a sound from the library (queryData formats.sound) to put under the video from version 1, in place of the music and of any sound its format brings: a sound Instagram can attach (availability usable, no talking, music or used by 100 reels or more) is attached when the reel posts, and any other is mixed into the posted file. Change it later with requestVideoEdit (change kind sound). font picks the typeface for the headline, captions and end card: dm-sans (the default, a soft, clean white sans in normal case with no outline and no highlight colour), poppins (a heavy rounded sans in capitals with a black outline and highlighted words) playfair (Playfair Display, a bold, elegant serif in normal case with no outline and no highlight colour) or label (black condensed capitals on a white rounded box behind each row, like Instagram's own caption text, readable over any footage); change it later with requestVideoEdit (change kind textStyle). headline false makes the video with no headline at the start, and endCard false with no end card (the video then ends when the last line does); both are on by default, and requestVideoEdit overlay changes remove them (op remove, overlayId ov_headline or ov_endcard) or bring them back (op set with rows) later. pipelineStatus goes scripting, then choosingScript: read the stories with getVideoEditor, rewrite them with chooseVideoScript feedback if the human wants changes, and pick one with chooseVideoScript scriptId, which cuts, voices and renders version 1 (cutting, then ready). With voiceover false there is no pick: the first story is cut straight away, so pipelineStatus goes scripting, cutting, ready. Poll about every 30 seconds with queryData on videos.video filtered on projectId until pipelineStatus is choosingScript, ready, or failed (pipelineStatusMessage says why); getVideoEditor then returns the stories, the versions and the MP4 links. Later edits go through requestVideoEdit. Refused for an organization without Video Editor 2.",
+      "description": "Start a Video Editor 2 video: a campaign ad or an organic post. It is cut from the organization's labelled b-roll. Spends generation credits, so only with the human's explicit approval. Returns { projectId, pipelineStatus } at once. campaignId is the campaign the ad is for, or null for an organic post for the restaurant's own Instagram and TikTok, with no offer and no call to click. prompt (up to 5000 characters) is the idea for this video: the hook, the story, what to show and the tone. Claude writes three story options from it, and already reads the campaign's creative brief (its offer and call to action), the restaurant's notes, menu and reviews and every labelled clip, so don't repeat the brief. To set part of it yourself, put a line with only Campaign, Concept or CTA above that part's text; a Campaign part replaces the brief. referrer is the brand (one of the organization's sites) an organic post is for: required with campaignId null when the organization has more than one site, and ignored for a campaign video, which takes its campaign's site. The footage is always every labelled clip of the video's brand plus footage shared with every brand: queryData videos.footage lists it scene by scene, and a video copied into creativeLibraryBroll with getMediaUploadUrl's sourceUrl is labelled and used a few minutes later. angleId (from videos.video) adds a version to an existing angle; otherwise angleTitle names a new one, or the angle is named from the prompt. voiceId is an ElevenLabs voice from listVideoVoices (omit it for the default voice). voiceoverRecording uses a person's own recorded voiceover instead of a generated voice: {\"type\":\"url\",\"url\":{\"url\":\"https://...\"}} for a public link (a Dropbox share link works as is) or {\"type\":\"file\",\"file\":{\"key\":\"...\"}} for a file uploaded with getMediaUploadUrl, 2 seconds to 3 minutes of audio or video. The recording is transcribed and its sentences become the lines, in the order they were said, so no stories are written and there is nothing to choose: pipelineStatus goes scripting, cutting, ready, and prompt only guides which footage goes under which line. The video runs as long as the recording (length is ignored), captions follow the recorded words, and voiceId and voiceover false can't be sent with it. Its words are fixed: requestVideoEdit can swap and re-time shots, remove or move lines, and change the music, text style, headline and end card, but refuses rewording a line, adding a line, pronunciations and voice settings, and chooseVideoScript feedback is refused; a voice change with a voiceId replaces the recording with that generated voice. voiceover false makes a video with no voiceover: the stories are short lines of on-screen text (3 to 8 words each) shown over the footage while the music plays, timed to the cut instead of to a voice, so leave music on; voiceId is then ignored. music sets the background music: type auto (the default: the editor writes a music brief that fits the story and generates an instrumental), type prompt with prompt.text to describe it yourself, or type none for no music, which only a video with a voiceover or a soundId gets: a video always has a voiceover, music or a sound, so with voiceover false none is read as auto. Change it on a later version with requestVideoEdit (change kind music). formatId is a reel format from the library (queryData formats.format, ideally a level template): the video is built from it the way a Content Calendar idea with that format is: the editor reads its recipe, its examples and its required sound itself, and its voice decides voiceover when voiceover is not sent. Pass only the reference: write prompt as the idea for this restaurant (the dish, the angle, any extra details) and never copy the format's text into it. soundId is the audioId of a sound from the library (queryData formats.sound) to put under the video from version 1, in place of the music and of any sound its format brings: a sound Instagram can attach (availability usable, no talking, music or used by 100 reels or more) is attached when the reel posts, and any other is mixed into the posted file. Change it later with requestVideoEdit (change kind sound). font picks the typeface for the headline, captions and end card: dm-sans (the default, a soft, clean white sans in normal case with no outline and no highlight colour), poppins (a heavy rounded sans in capitals with a black outline and highlighted words) playfair (Playfair Display, a bold, elegant serif in normal case with no outline and no highlight colour) or label (black condensed capitals on a white rounded box behind each row, like Instagram's own caption text, readable over any footage), or one of the organization's own fonts by its bf_ fontId from queryData content.brandFont (drawn white in normal case like DM Sans, or in capitals for a font that has only capitals). Leave it out to use the brand's default font from content.brandDefaults; change it later with requestVideoEdit (change kind textStyle). headline false makes the video with no headline at the start, and endCard false with no end card (the video then ends when the last line does); both are on by default, and requestVideoEdit overlay changes remove them (op remove, overlayId ov_headline or ov_endcard) or bring them back (op set with rows) later. length is the total length the video should run, { minSec, maxSec } in seconds (3 to 180; maxSec null means at least minSec, equal values mean about that long): the story is written to it and the cut is timed to it. Leave it out to read the length from the prompt (such as 12 to 15 seconds), if it gives one; a requestVideoEdit note that asks for a length changes it for later versions. pipelineStatus goes scripting, then choosingScript: read the stories with getVideoEditor, rewrite them with chooseVideoScript feedback if the human wants changes, and pick one with chooseVideoScript scriptId, which cuts, voices and renders version 1 (cutting, then ready). With voiceover false there is no pick: the first story is cut straight away, so pipelineStatus goes scripting, cutting, ready. Poll about every 30 seconds with queryData on videos.video filtered on projectId until pipelineStatus is choosingScript, ready, or failed (pipelineStatusMessage says why); getVideoEditor then returns the stories, the versions and the MP4 links. Later edits go through requestVideoEdit. Refused for an organization without Video Editor 2.",
       "type": "mutation",
       "path": [
         "api",
@@ -2249,6 +2348,65 @@ export const CLI_MANIFEST: CliManifest = {
           },
           "voiceover": {
             "type": "boolean"
+          },
+          "voiceoverRecording": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "url"
+                  },
+                  "url": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "format": "uri",
+                        "maxLength": 2000,
+                        "pattern": "^https:\\/\\/",
+                        "description": "A public https link to the audio or video file"
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "url"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "file"
+                  },
+                  "file": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500,
+                        "description": "The key getMediaUploadUrl returned for a file in this organization"
+                      }
+                    },
+                    "required": [
+                      "key"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "file"
+                ]
+              }
+            ]
           },
           "music": {
             "anyOf": [
@@ -2319,12 +2477,21 @@ export const CLI_MANIFEST: CliManifest = {
             "pattern": "^\\d{5,25}$"
           },
           "font": {
-            "type": "string",
-            "enum": [
-              "poppins",
-              "dm-sans",
-              "playfair",
-              "label"
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "poppins",
+                  "dm-sans",
+                  "playfair",
+                  "label"
+                ]
+              },
+              {
+                "type": "string",
+                "pattern": "^bf_[a-z0-9]{12,32}$",
+                "description": "A brand font added to the organization (content.brandFont fontId, bf_ followed by letters and digits)"
+              }
             ]
           },
           "headline": {
@@ -2332,6 +2499,32 @@ export const CLI_MANIFEST: CliManifest = {
           },
           "endCard": {
             "type": "boolean"
+          },
+          "length": {
+            "type": "object",
+            "properties": {
+              "minSec": {
+                "type": "number",
+                "minimum": 3,
+                "maximum": 180
+              },
+              "maxSec": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "minimum": 3,
+                    "maximum": 180
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "minSec",
+              "maxSec"
+            ]
           }
         },
         "required": [
@@ -3059,7 +3252,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "getMediaUploadUrl",
       "domain": "core",
       "summary": "Put a media file into a scope.",
-      "description": "Put a media file into a scope. organizationFilePublic holds the organization's own files (photos of dishes, the room and the team, logos); creativeLibraryBroll holds video footage; creativeLibrary holds finished ad creatives. Either pass sourceUrl (a Feast media URL from any of this organization's scopes, such as a chat attachment, or any public https image, video or audio URL, such as an iMessage attachment) and the server copies it in (copied: true, nothing to PUT), or omit sourceUrl and PUT the file bytes to the returned presignedUrl. Then reference the returned url/key. A video copied into creativeLibraryBroll from sourceUrl is labelled for Video Editor 2 (labelQueued true) and shows in queryData videos.footage a few minutes later. For creativeLibraryBroll and organizationFilePublic, referrer names the brand (one of the organization's sites) the footage or photo belongs to, so only that brand's videos and images use it; omit it to share the file with every brand.",
+      "description": "Put a media file into a scope. organizationFilePublic holds the organization's own files (photos of dishes, the room and the team, logos); creativeLibraryBroll holds video footage; creativeLibrary holds finished ad creatives. Either pass sourceUrl (a Feast media URL from any of this organization's scopes, such as a chat attachment, or any public https image, video or audio URL, such as an iMessage attachment) and the server copies it in (copied: true, nothing to PUT), or omit sourceUrl and PUT the file bytes to the returned presignedUrl. Then reference the returned url/key. Every video in creativeLibraryBroll and every photo in organizationFilePublic is labelled for Video Editor 2 and the statics studio as soon as it lands, whether it was copied from sourceUrl or PUT to presignedUrl (labelQueued true): videos show in queryData videos.footage a few minutes later, and photos can be used as still shots. For creativeLibraryBroll and organizationFilePublic, referrer names the brand (one of the organization's sites) the footage or photo belongs to, so only that brand's videos and images use it; omit it to share the file with every brand.",
       "type": "mutation",
       "path": [
         "api",
@@ -3284,7 +3477,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "getVideoEditor",
       "domain": "videos",
       "summary": "Read one Video Editor 2 video's story options, versions, current timeline, MP4 links and cost.",
-      "description": "Read one Video Editor 2 video's story options, versions, current timeline, MP4 links and cost. Pass the projectId from generateVideo. editor.scripts are the story options to pick from with chooseVideoScript while pipelineStatus is choosingScript (each {scriptId, angle, why, beats: [{beat, line, footage}], status, parentScriptId, feedback}; only status proposed can be chosen, and a superseded one was rewritten by chooseVideoScript feedback into the script whose parentScriptId points at it); editor.versions lists every version with renderStatus (queued, planning, voicing, rendering, ready or failed), what changed and its costMicros; editor.current is the version shown now, with its timeline (lines with lineId, role, text, highlight and shots with shotId and segmentId, overlays with overlayId, voice, music and pronunciations: the ids and values requestVideoEdit changes refer to) and timing (when each line, shot and caption plays, in seconds); editor.cost is the total and the split by step, in millionths of a dollar. variationOf {projectId, versionId} is the video and version a requestVideoEdit asNewVideo copy started from, null otherwise. A version is a run: runId, exports[].runId and approvedRunId are version ids, and exports[].url is a link to the version's MP4 that works for an hour. Poll it about every 30 seconds while a version is working. Videos made with the old Bevyl editor (engine bevyl in videos.video) come back with editor null; the video tools don't edit them.",
+      "description": "Read one Video Editor 2 video's story options, versions, current timeline, MP4 links and cost. Pass the projectId from generateVideo. editor.scripts are the story options to pick from with chooseVideoScript while pipelineStatus is choosingScript (each {scriptId, angle, why, beats: [{beat, line, footage}], status, parentScriptId, feedback}; only status proposed can be chosen, and a superseded one was rewritten by chooseVideoScript feedback into the script whose parentScriptId points at it); editor.versions lists every version with renderStatus (queued, planning, voicing, rendering, ready or failed), what changed and its costMicros; editor.current is the version shown now, with its timeline (lines with lineId, role, text, highlight and shots with shotId and segmentId, overlays (the text blocks drawn over the footage, each with an id, a place at, and segments of text, captions or a line's text, each with its own on timing), voice, music and pronunciations: the ids and values requestVideoEdit changes refer to) and timing (when each line, shot and caption plays, in seconds); editor.cost is the total and the split by step, in millionths of a dollar. variationOf {projectId, versionId} is the video and version a requestVideoEdit asNewVideo copy started from, null otherwise. A version is a run: runId, exports[].runId and approvedRunId are version ids, and exports[].url is a link to the version's MP4 that works for an hour. Poll it about every 30 seconds while a version is working. Videos made with the old Bevyl editor (engine bevyl in videos.video) come back with editor null; the video tools don't edit them.",
       "type": "query",
       "path": [
         "api",
@@ -3819,15 +4012,55 @@ export const CLI_MANIFEST: CliManifest = {
     {
       "id": "listVideoVoices",
       "domain": "videos",
-      "summary": "List the ElevenLabs voices a Video Editor 2 video can use.",
-      "description": "List the ElevenLabs voices a Video Editor 2 video can use. Each is {voiceId, name, category, labels, previewUrl}; previewUrl is a short sample to listen to. Pass a voiceId to generateVideo, or to requestVideoEdit as a voice change. configured is false (and voices empty) when the server has no ElevenLabs key.",
+      "summary": "List the ElevenLabs voices a Video Editor 2 video of this organization can use.",
+      "description": "List the ElevenLabs voices a Video Editor 2 video of this organization can use. voices are {voiceId, name, description, custom}, the organization's own cloned voices first with custom true. search keeps only voices whose name or description contains every word, for example \"female british\", \"spanish\" or \"deep narrative\". custom true lists only the organization's own cloned voices, false only the shared ones; leave it out for both. includePreviewUrls adds previewUrl to each voice, a link to a short sample of it. There are about 300 voices: limit (default 50, up to 500) caps one page and offset skips ahead; total counts every matching voice and nextOffset is the offset of the next page, or null on the last one. Pass a voiceId to generateVideo, to requestVideoEdit as a voice change, or to setBrandDefaults. customVoices lists the organization's custom voices with their status (creating, ready, or failed with failureReason); add one with addCustomVoice. configured is false (and voices empty) when the server has no ElevenLabs key.",
       "type": "query",
       "path": [
         "api",
         "bevyl",
         "listEditorVoices"
       ],
-      "inputJsonSchema": null
+      "inputJsonSchema": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "custom": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "default": null
+          },
+          "includePreviewUrls": {
+            "type": "boolean",
+            "default": false
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "default": 50
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0
+          }
+        },
+        "default": {},
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
     },
     {
       "id": "planAds",
@@ -4171,6 +4404,32 @@ export const CLI_MANIFEST: CliManifest = {
       }
     },
     {
+      "id": "removeCustomVoice",
+      "domain": "videos",
+      "summary": "Remove one of this organization's custom voices.",
+      "description": "Remove one of this organization's custom voices. Pass its customVoiceId from listVideoVoices customVoices. It can no longer be picked for new videos, edits or brand defaults; videos already voiced in it keep their audio. Also use it to clear a failed voice before trying again. Returns the removed voice.",
+      "type": "mutation",
+      "path": [
+        "api",
+        "bevyl",
+        "removeCustomVoice"
+      ],
+      "inputJsonSchema": {
+        "type": "object",
+        "properties": {
+          "customVoiceId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          }
+        },
+        "required": [
+          "customVoiceId"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
       "id": "requestStaticEdit",
       "domain": "content",
       "summary": "Make a new version of a still image or carousel from a note.",
@@ -4213,7 +4472,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "requestVideoEdit",
       "domain": "videos",
       "summary": "Ask for a new version of a Video Editor 2 video, once its first version is ready.",
-      "description": "Ask for a new version of a Video Editor 2 video, once its first version is ready. Spends generation credits, so only with the human's explicit approval. Send changes, a note, or both. With both, the changes are applied first and the note is planned on top of the result, all in one version; if the note adds nothing, the version is made from the changes alone. Returns { projectId, generation: { runId, status, statusMessage, pollIntervalMs } }; runId is the new version's id, and getVideoEditor shows its renderStatus until ready or failed. changes are exact edits to the current timeline from getVideoEditor, applied in order: line (set text, highlight words or role of lineId; text may carry ElevenLabs v3 audio tags like [excited]), insertLine (after afterLineId, null for first, with segmentIds for its shots), removeLine, moveLine, shot (set segmentId, srcInSec or crop of shotId), addShot, removeShot, overlay (everything drawn over the footage, by overlayId from getVideoEditor's timeline.overlays: op add with a new overlay ({kind: text, rows (1 or 2, 40 characters each), from and to (lineIds, or end for the end card), optional maxSec, position top|middle|lower, size large|small, optional backdrop dim}, or {kind: lineText, lineId, position, size} to show a line's text on a video with no voiceover), op set with overlayId and the fields to change (reveal typewriter types a text or lineText overlay in word by word, null shows it whole), or op remove with overlayId; ov_headline is the headline and ov_endcard the end card, and setting rows on either when it is missing turns it back on; ov_captions are the voiceover's captions, which can be moved or resized but not removed; one overlay per position at a time and at most 2 text overlays on screen at once; only re-renders), textStyle (set.font poppins, dm-sans, playfair or label, set.highlightColor #RRGGBB, and set.reveal typewriter or null for every text and lineText overlay at once; only re-renders), voice (voiceId from listVideoVoices, or settings; set null turns the voiceover off so the lines become on-screen text, and a voiceId on a video with no voiceover turns it on and voices every line, so rewrite the lines as spoken sentences in the same request), pronunciation (written, a word or name as it appears in the lines, and spoken, how the voice should say it, like {written: \"Pho\", spoken: \"fuh\"}; spoken null removes it; it is saved for the whole organization, so every later voicing of every video says it that way, and it re-voices only the lines that use the word; never respell a line's text to fix how it is said) and music (set.prompt describes new background music, set.newTake asks for another version of the same music, set.gainDb its level from -40 to 0, or set null for no music; a music change only re-renders). Segment ids come from queryData videos.footage (current footage is retiredAt null). An unknown id or a broken limit is refused with the index of the change. A note alone (\"punchier hook\", \"more excited\") is turned into changes by Claude: small fixes (a word, delivery tags, how a word is said, trims, shots, overlays, music) are made directly, and a note asking for better or new copy, a new claim or a different structure is rewritten by the script writer with the brief and the restaurant's notes, recutting only the rewritten lines. scopeLineIds (lineIds from the current timeline) limits a note to those lines: nothing else in the timeline changes, even when the note talks about the whole ad. On a video with no voiceover (getVideoEditor timeline.voice null), lines are on-screen text and changing them only re-renders. Otherwise any change to a line's words or the voice re-voices the whole script as one take, and the video is re-rendered. To recut from the same story (new shots, chosen away from the current version's, and a new voice take, about $0.20), send recut: true on its own. recut: true also retries a first cut that failed (pipelineStatus failed after a story was chosen), cutting the chosen story again. restore (a versionId from editor.versions that finished rendering) makes that version current again as a new version, only re-rendered; send it on its own. asNewVideo makes the result a new video instead of a new version: {versionId (the version to start from, defaults to the current one), campaignId (null for an organic post, omitted keeps the source's), angleTitle}. With asNewVideo and no note or changes it is an exact copy that costs nothing. It returns the new video's projectId; poll getVideoEditor on it. To put a variation on the Content Calendar, use addContentIdeas with variationOf instead.",
+      "description": "Ask for a new version of a Video Editor 2 video, once its first version is ready. Spends generation credits, so only with the human's explicit approval. Send changes, a note, or both. With both, the changes are applied first and the note is planned on top of the result, all in one version; if the note adds nothing, the version is made from the changes alone. Returns { projectId, generation: { runId, status, statusMessage, pollIntervalMs } }; runId is the new version's id, and getVideoEditor shows its renderStatus until ready or failed. changes are exact edits to the current timeline from getVideoEditor, applied in order: line (set text, highlight words or role of lineId; text may carry ElevenLabs v3 audio tags like [excited]), insertLine (after afterLineId, null for first, with segmentIds for its shots), removeLine, moveLine, shot (set segmentId, srcInSec or crop of shotId), addShot, removeShot, overlay (everything drawn over the footage, by overlayId from getVideoEditor's timeline.overlays: op add with a new overlay ({kind: text, rows (1 or 2, 40 characters each), from and to (lineIds, or end for the end card), optional maxSec, position top|middle|lower, size large|small, optional backdrop dim}, or {kind: lineText, lineId, position, size} to show a line's text on a video with no voiceover), op set with overlayId and the fields to change (reveal typewriter types a text or lineText overlay in word by word, null shows it whole), or op remove with overlayId; ov_headline is the headline and ov_endcard the end card, and setting rows on either when it is missing turns it back on; ov_captions are the voiceover's captions, which can be moved or resized but not removed; one overlay per position at a time and at most 2 text overlays on screen at once; overlay changes work only on simple text blocks (plain rows with one timing) and on captions and line text; only re-renders), block (a text block by id from getVideoEditor's timeline.overlays: op add with a whole block {id optional, at top|middle|bottom or {x, y}, optional reveal, backdrop, align, size, color, fontFamily, segments: [{type text with text, or captions, or lineText with lineText.lineId; on {from, to, maxSec} or end, size, color, box, outline}]}, op set with blockId and set holding only the fields to change (segments replaces the whole list), or op remove with blockId; a block grows in place when a later segment comes up under it while the earlier ones stay; same place and on-screen limits as overlay; only re-renders), textStyle (set.font poppins, dm-sans, playfair, label or the fontId of one of the organization's own fonts from queryData content.brandFont (retiredAt null), set.highlightColor #RRGGBB, and set.reveal typewriter or null for every block with text at once; only re-renders), voice (voiceId from listVideoVoices, or settings; set null turns the voiceover off so the lines become on-screen text, and the script writer shortens every unchanged line longer than 8 words to on-screen text of 3 to 8 words in the same version, and a voiceId on a video with no voiceover turns it on and voices every line, so rewrite the lines as spoken sentences in the same request), pronunciation (written, a word or name as it appears in the lines, and spoken, how the voice should say it, like {written: \"Pho\", spoken: \"fuh\"}; spoken null removes it; it is saved for the whole organization, so every later voicing of every video says it that way, and it re-voices only the lines that use the word; never respell a line's text to fix how it is said) and music (set.prompt describes new background music, set.newTake asks for another version of the same music, set.gainDb its level from -40 to 0, or set null for no music; a music change only re-renders). Segment ids come from queryData videos.footage (current footage is retiredAt null). An unknown id or a broken limit is refused with the index of the change. A note alone (\"punchier hook\", \"more excited\") is turned into changes by Claude: small fixes (a word, delivery tags, how a word is said, trims, shots, overlays, music) are made directly, and a note asking for better or new copy, a new claim or a different structure is rewritten by the script writer with the brief and the restaurant's notes, recutting only the rewritten lines. scopeLineIds (lineIds from the current timeline) limits a note to those lines: nothing else in the timeline changes, even when the note talks about the whole ad. On a video with no voiceover (getVideoEditor timeline.voice null), lines are on-screen text and changing them only re-renders. On a video cut to a recorded voiceover (timeline.voice.provider recording), the words are fixed: line text changes, insertLine, pronunciation and voice settings are refused, while moving or removing lines, shots, overlays and music still work, and a voice change with a voiceId replaces the recording with that generated voice. Otherwise any change to a line's words or the voice re-voices the whole script as one take, and the video is re-rendered. To recut from the same story (new shots, chosen away from the current version's, and a new voice take, about $0.20), send recut: true on its own. recut: true also retries a first cut that failed (pipelineStatus failed after a story was chosen), cutting the chosen story again. restore (a versionId from editor.versions that finished rendering) makes that version current again as a new version, only re-rendered; send it on its own. asNewVideo makes the result a new video instead of a new version: {versionId (the version to start from, defaults to the current one), campaignId (null for an organic post, omitted keeps the source's), angleTitle}. With asNewVideo and no note or changes it is an exact copy that costs nothing. It returns the new video's projectId; poll getVideoEditor on it. To put a variation on the Content Calendar, use addContentIdeas with variationOf instead.",
       "type": "mutation",
       "path": [
         "api",
@@ -4554,7 +4813,7 @@ export const CLI_MANIFEST: CliManifest = {
                                 "maxLength": 40
                               },
                               "minItems": 1,
-                              "maxItems": 2
+                              "maxItems": 4
                             },
                             "from": {
                               "type": "string"
@@ -4667,12 +4926,21 @@ export const CLI_MANIFEST: CliManifest = {
                       "type": "object",
                       "properties": {
                         "font": {
-                          "type": "string",
-                          "enum": [
-                            "poppins",
-                            "dm-sans",
-                            "playfair",
-                            "label"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "poppins",
+                                "dm-sans",
+                                "playfair",
+                                "label"
+                              ]
+                            },
+                            {
+                              "type": "string",
+                              "pattern": "^bf_[a-z0-9]{12,32}$",
+                              "description": "A brand font added to the organization (content.brandFont fontId, bf_ followed by letters and digits)"
+                            }
                           ]
                         },
                         "highlightColor": {
@@ -4683,6 +4951,34 @@ export const CLI_MANIFEST: CliManifest = {
                           "anyOf": [
                             {
                               "$ref": "#/properties/changes/items/anyOf/7/properties/overlay/anyOf/0/properties/reveal"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "box": {
+                          "anyOf": [
+                            {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "white",
+                                    "black",
+                                    "red",
+                                    "yellow",
+                                    "green",
+                                    "orange",
+                                    "accent"
+                                  ]
+                                },
+                                {
+                                  "type": "string",
+                                  "pattern": "^#[0-9a-fA-F]{6}$",
+                                  "description": "Any colour as #RRGGBB."
+                                }
+                              ]
                             },
                             {
                               "type": "null"
@@ -4916,6 +5212,409 @@ export const CLI_MANIFEST: CliManifest = {
                     "kind",
                     "set"
                   ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "block"
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "add",
+                        "set",
+                        "remove"
+                      ]
+                    },
+                    "blockId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "block": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "$ref": "#/properties/changes/items/anyOf/13/properties/blockId"
+                        },
+                        "at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "top",
+                                "middle",
+                                "bottom"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "x": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                },
+                                "y": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "x",
+                                "y"
+                              ]
+                            }
+                          ]
+                        },
+                        "align": {
+                          "type": "string",
+                          "enum": [
+                            "center",
+                            "left",
+                            "right"
+                          ]
+                        },
+                        "reveal": {
+                          "type": "string",
+                          "enum": [
+                            "bySegment",
+                            "typewriter"
+                          ]
+                        },
+                        "backdrop": {
+                          "type": "string",
+                          "enum": [
+                            "dim",
+                            "black"
+                          ]
+                        },
+                        "size": {
+                          "type": "string",
+                          "enum": [
+                            "xl",
+                            "large",
+                            "medium",
+                            "small"
+                          ]
+                        },
+                        "color": {
+                          "$ref": "#/properties/changes/items/anyOf/8/properties/set/properties/box/anyOf/0"
+                        },
+                        "box": {
+                          "$ref": "#/properties/changes/items/anyOf/8/properties/set/properties/box/anyOf/0",
+                          "description": "The box behind every segment of the block; a segment's own box wins."
+                        },
+                        "fontFamily": {
+                          "$ref": "#/properties/changes/items/anyOf/8/properties/set/properties/font"
+                        },
+                        "segments": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "text"
+                                  },
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 600
+                                  },
+                                  "on": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "from": {
+                                            "type": "string",
+                                            "minLength": 1
+                                          },
+                                          "to": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "description": "A line id, or \"end\" to stay up through the end card hold."
+                                          },
+                                          "maxSec": {
+                                            "type": "number",
+                                            "minimum": 0.5,
+                                            "maximum": 10
+                                          }
+                                        },
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ]
+                                      },
+                                      {
+                                        "type": "string",
+                                        "const": "end"
+                                      }
+                                    ]
+                                  },
+                                  "size": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/size"
+                                  },
+                                  "color": {
+                                    "$ref": "#/properties/changes/items/anyOf/8/properties/set/properties/box/anyOf/0"
+                                  },
+                                  "box": {
+                                    "$ref": "#/properties/changes/items/anyOf/8/properties/set/properties/box/anyOf/0"
+                                  },
+                                  "outline": {
+                                    "type": "string",
+                                    "enum": [
+                                      "black",
+                                      "white"
+                                    ]
+                                  },
+                                  "shadow": {
+                                    "type": "boolean"
+                                  },
+                                  "fontWeight": {
+                                    "type": "string",
+                                    "const": "bold"
+                                  },
+                                  "italic": {
+                                    "type": "boolean"
+                                  },
+                                  "fontFamily": {
+                                    "$ref": "#/properties/changes/items/anyOf/8/properties/set/properties/font"
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "text"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "captions"
+                                  },
+                                  "captions": {
+                                    "type": "object",
+                                    "properties": {
+                                      "from": {
+                                        "type": "string",
+                                        "enum": [
+                                          "voice",
+                                          "clip"
+                                        ]
+                                      },
+                                      "wordsPerChunk": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 4
+                                      },
+                                      "highlight": {
+                                        "type": "string",
+                                        "enum": [
+                                          "lineWords",
+                                          "spokenWord"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "from",
+                                      "wordsPerChunk"
+                                    ]
+                                  },
+                                  "on": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/on"
+                                  },
+                                  "size": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/size"
+                                  },
+                                  "color": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/color"
+                                  },
+                                  "box": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/box"
+                                  },
+                                  "outline": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/outline"
+                                  },
+                                  "shadow": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/shadow"
+                                  },
+                                  "fontWeight": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/fontWeight"
+                                  },
+                                  "italic": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/italic"
+                                  },
+                                  "fontFamily": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/fontFamily"
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "captions"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "lineText"
+                                  },
+                                  "lineText": {
+                                    "type": "object",
+                                    "properties": {
+                                      "lineId": {
+                                        "type": "string",
+                                        "minLength": 1
+                                      }
+                                    },
+                                    "required": [
+                                      "lineId"
+                                    ]
+                                  },
+                                  "on": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/on"
+                                  },
+                                  "size": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/size"
+                                  },
+                                  "color": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/color"
+                                  },
+                                  "box": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/box"
+                                  },
+                                  "outline": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/outline"
+                                  },
+                                  "shadow": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/shadow"
+                                  },
+                                  "fontWeight": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/fontWeight"
+                                  },
+                                  "italic": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/italic"
+                                  },
+                                  "fontFamily": {
+                                    "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items/anyOf/0/properties/fontFamily"
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "lineText"
+                                ]
+                              }
+                            ]
+                          },
+                          "minItems": 1,
+                          "maxItems": 60
+                        }
+                      },
+                      "required": [
+                        "at",
+                        "segments"
+                      ]
+                    },
+                    "set": {
+                      "type": "object",
+                      "properties": {
+                        "at": {
+                          "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/at"
+                        },
+                        "align": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/align"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "reveal": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/reveal"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "backdrop": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/backdrop"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "size": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/size"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "color": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/properties/changes/items/anyOf/8/properties/set/properties/box/anyOf/0"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "box": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/properties/changes/items/anyOf/8/properties/set/properties/box/anyOf/0"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "fontFamily": {
+                          "anyOf": [
+                            {
+                              "$ref": "#/properties/changes/items/anyOf/8/properties/set/properties/font"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "segments": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/properties/changes/items/anyOf/13/properties/block/properties/segments/items"
+                          },
+                          "minItems": 1,
+                          "maxItems": 60
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "op"
+                  ]
                 }
               ]
             },
@@ -5019,8 +5718,8 @@ export const CLI_MANIFEST: CliManifest = {
     {
       "id": "scheduleJob",
       "domain": "core",
-      "summary": "Set up a job that runs on its own, daily, weekly, monthly or once, for this organization.",
-      "description": "Set up a job that runs on its own, daily, weekly, monthly or once, for this organization. Each run starts a Feast worker with the brief and today's date, acting with your role. Runs that go fine stay quiet; a run that fails or asks a question shows as Needs you in the Jobs view of Feast Agents, where anyone in the organization can answer it. Runs never start between 9 PM and 9 AM, and never spend money without asking. Good for recurring background work like topping up the content ideas list every Monday. updateJob pauses, edits or cancels one.",
+      "summary": "Set up a job that runs on its own for this organization, from every few hours to once a month.",
+      "description": "Set up a job that runs on its own for this organization, from every few hours to once a month. Each run starts a Feast worker with the brief and today's date, acting with your role. Runs that go fine stay quiet; a run that fails or asks a question shows as Needs you in the Jobs view of Feast Agents, where anyone in the organization can answer it. notify only matters for a recurring job that reports to an iMessage chat. Runs never start between 9 PM and 9 AM, and never spend money without asking. Good for recurring background work like topping up the content ideas list every Monday. With templateId it installs a ready-made job from the job library, whose brief Feast keeps up to date; brief then holds only this restaurant's notes. updateJob pauses, edits or cancels one.",
       "type": "mutation",
       "path": [
         "api",
@@ -5030,17 +5729,33 @@ export const CLI_MANIFEST: CliManifest = {
       "inputJsonSchema": {
         "type": "object",
         "properties": {
+          "templateId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "description": "Install a job from the job library instead of writing one: its templateId, shown on each card of the Job library in Feast Agents. title, repeat and notify default to the template's; brief becomes optional notes."
+          },
           "title": {
             "type": "string",
             "minLength": 1,
             "maxLength": 120,
-            "description": "A few words naming the job, like Top up content ideas."
+            "description": "A few words naming the job, like Top up content ideas. Required unless templateId is set."
           },
           "brief": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 3500,
-            "description": "What each run does, standing alone: the worker sees only this and today's date."
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 3500,
+                "description": "What each run does, standing alone: the worker sees only this and today's date."
+              },
+              {
+                "type": "string",
+                "maxLength": 3500,
+                "description": "With templateId: notes for this restaurant, added under the library job's own brief on every run. Can be empty."
+              }
+            ],
+            "description": "What each run does, standing alone: the worker sees only this and today's date. Required unless templateId is set; with templateId, optional notes for this restaurant."
           },
           "doneWhen": {
             "type": "string",
@@ -5048,8 +5763,50 @@ export const CLI_MANIFEST: CliManifest = {
             "maxLength": 1000,
             "description": "One or two checkable lines saying what a finished run looks like."
           },
+          "notify": {
+            "type": "string",
+            "enum": [
+              "always",
+              "whenNeeded",
+              "never"
+            ],
+            "description": "Recurring jobs that report to a chat only: always texts every run's result, whenNeeded lets a run with nothing worth saying stay quiet, never keeps finished runs in the Jobs view. A run that fails or asks a question always reaches the chat, and a one-time job always reports."
+          },
           "repeat": {
             "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "hourly"
+                  },
+                  "hourly": {
+                    "type": "object",
+                    "properties": {
+                      "everyHours": {
+                        "type": "number",
+                        "const": 6,
+                        "description": "Hours between runs, always 6. Runs never start in the 9 PM to 9 AM quiet hours, so this runs twice a day: at 9 AM and 3 PM plus the minute."
+                      },
+                      "minute": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 59,
+                        "description": "Minute past the hour each run starts."
+                      }
+                    },
+                    "required": [
+                      "everyHours",
+                      "minute"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "hourly"
+                ]
+              },
               {
                 "type": "object",
                 "properties": {
@@ -5099,7 +5856,7 @@ export const CLI_MANIFEST: CliManifest = {
                         ]
                       },
                       "time": {
-                        "$ref": "#/properties/repeat/anyOf/0/properties/daily/properties/time"
+                        "$ref": "#/properties/repeat/anyOf/1/properties/daily/properties/time"
                       }
                     },
                     "required": [
@@ -5129,7 +5886,7 @@ export const CLI_MANIFEST: CliManifest = {
                         "maximum": 28
                       },
                       "time": {
-                        "$ref": "#/properties/repeat/anyOf/0/properties/daily/properties/time"
+                        "$ref": "#/properties/repeat/anyOf/1/properties/daily/properties/time"
                       }
                     },
                     "required": [
@@ -5158,7 +5915,7 @@ export const CLI_MANIFEST: CliManifest = {
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                       },
                       "time": {
-                        "$ref": "#/properties/repeat/anyOf/0/properties/daily/properties/time"
+                        "$ref": "#/properties/repeat/anyOf/1/properties/daily/properties/time"
                       }
                     },
                     "required": [
@@ -5173,14 +5930,9 @@ export const CLI_MANIFEST: CliManifest = {
                 ]
               }
             ],
-            "description": "When it runs, in the organization's timezone. daily, weekly (a weekday), monthly (day 1 to 28) or once (a date), each with a time between 09:00 and 20:59."
+            "description": "When it runs. Required unless templateId is set, which defaults to the template's schedule."
           }
         },
-        "required": [
-          "title",
-          "brief",
-          "repeat"
-        ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       }
     },
@@ -5411,8 +6163,8 @@ export const CLI_MANIFEST: CliManifest = {
     {
       "id": "setAvailability",
       "domain": "creators",
-      "summary": "Replace every booking window for one location and campaign.",
-      "description": "Replace every booking window for one location and campaign. The scope is locationId plus campaignId; campaignId null is the location-wide scope, which holds the windows with no campaign and every closed day. Windows made for one visit (visitEventId) are never touched. Read the current blocks first with queryData creators.creatorAvailability filtered on locationId (and campaignId), then send the full intended list: blocks sent unchanged keep their ids, blocks left out are deleted, new ones are created, and an empty list clears the scope. Once and weekly times and weekly days are UTC: convert the restaurant's local day and time together (see the creators workflow). A 'closed' block takes the restaurant's local date (YYYY-MM-DD) and optional local HH:mm start and end, closes the whole day when both times are left out, and wins over every open window at that location, so creators cannot book it; send closed blocks with campaignId null. Set campaignId on open windows, or the Set booking windows task stays open.",
+      "summary": "Replace every booking window at one location.",
+      "description": "Replace every booking window at one location. Windows made for one visit (visitEventId) are never touched. Read the current blocks first with queryData creators.creatorAvailability filtered on locationId, then send the full intended list: blocks sent unchanged keep their ids, blocks left out are deleted, new ones are created, and an empty list clears the location. A once or weekly block may name strategyId, the live brief creators book that window with (queryData creators.creativeStrategy filtered on locationId and archivedAt NULL; a brief with no locationId is shared across locations). Leave it off and a creator booking that window gets the location's newest live brief at booking time. Once and weekly times and weekly days are UTC: convert the restaurant's local day and time together (see the creators workflow). A 'closed' block takes the restaurant's local date (YYYY-MM-DD) and optional local HH:mm start and end, closes the whole day when both times are left out, carries no strategyId, and wins over every open window at that location, so creators cannot book it.",
       "type": "mutation",
       "path": [
         "api",
@@ -5426,18 +6178,6 @@ export const CLI_MANIFEST: CliManifest = {
             "type": "string",
             "minLength": 1,
             "description": "The location's id from queryData interface.location."
-          },
-          "campaignId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "minLength": 1
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The campaign whose windows these are, or null for the location-wide scope (windows with no campaign and closed days)."
           },
           "blocks": {
             "type": "array",
@@ -5574,7 +6314,6 @@ export const CLI_MANIFEST: CliManifest = {
         },
         "required": [
           "locationId",
-          "campaignId",
           "blocks"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
@@ -5584,7 +6323,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "setBoardRecipients",
       "domain": "creators",
       "summary": "Set who hears about a location's creator program, and by text or email.",
-      "description": "Set who hears about a location's creator program, and by text or email. Notifications go to the members listed here with the matching flag on, by each one's channel. The program's approverUserId may be listed too, to set the approver's own kinds and channel; an approver who is not listed gets every kind by text. An owner who is not the approver gets nothing unless listed with notifyUpcomingVisits, so when Feast is the approver add the owner and the managers here. Send the full intended list for the location: a row sent with the same flags and channel is kept, changed ones are updated, members left out are removed, and an empty list leaves only the approver with every kind by text. Every userId other than the approver must be a member of the organization with a role other than scanner; a person with no Feast account cannot be a recipient. The response is the full list after the write. queryData creators.creatorBoardConfig does not include recipients, so when unsure of the current list, send everyone who should be on it rather than a partial update.",
+      "description": "Set who hears about a location's creator program, and by text or email. Notifications go to the members listed here with the matching flag on, by each one's channel. The program's approverUserId may be listed too, to set the approver's own kinds and channel; an approver who is not listed gets every kind by text. An owner who is not the approver gets nothing unless listed with notifyUpcomingVisits, so when Feast is the approver add the owner and the managers here. Send the full intended list for the location: a row sent with the same flags and channel is kept, changed ones are updated, members left out are removed, and an empty list leaves only the approver with every kind by text. Every userId other than the approver must be a member of the organization with a role other than scanner; a person with no Feast account cannot be a recipient. Read the current list first with queryData creators.creatorBoardRecipient filtered on configId = locationId, and send it back with only the intended change: anyone left out loses every notification. The response is the full list after the write.",
       "type": "mutation",
       "path": [
         "api",
@@ -5655,6 +6394,187 @@ export const CLI_MANIFEST: CliManifest = {
       }
     },
     {
+      "id": "setBrandDefaults",
+      "domain": "videos",
+      "summary": "Set the font, voice and color look new Video Editor 2 videos of one brand start with.",
+      "description": "Set the font, voice and color look new Video Editor 2 videos of one brand start with. referrer is the brand (one of the organization's sites). font is {\"type\":\"builtin\",\"builtin\":{\"font\":\"dm-sans|poppins|playfair|label\"}} or one of the organization's own fonts as {\"type\":\"brand\",\"brand\":{\"fontId\":\"bf_...\"}} (queryData content.brandFont lists them); voiceId is an ElevenLabs voice from listVideoVoices, including the organization's own custom voices. look is the brand's color grade as {\"type\":\"sliders\",\"sliders\":{exposure, temperature, tint, contrast, brightness, saturation, shadowWarmth}} with every slider given: exposure in stops (-2 to 2, neutral 0), temperature and tint as warm or green shifts (-0.5 to 0.5, neutral 0), contrast (0.5 to 1.5, neutral 1), brightness (-0.25 to 0.25, neutral 0), saturation (0 to 2, neutral 1), shadowWarmth (-0.1 to 0.1, neutral 0). Add \"autoCorrect\":true to the look to even out white balance and brightness between clips before the grade; leave it out to keep each scene's own light. Leave a field out to keep it, or send null to go back to Feast's default (DM Sans, the standard voice, no grade). A font or voice passed to generateVideo still wins for that video, and videos already made keep theirs. Read the current defaults with queryData content.brandDefaults. Returns the brand's saved defaults.",
+      "type": "mutation",
+      "path": [
+        "api",
+        "bevyl",
+        "setBrandDefaults"
+      ],
+      "inputJsonSchema": {
+        "type": "object",
+        "properties": {
+          "referrer": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "font": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "builtin"
+                      },
+                      "builtin": {
+                        "type": "object",
+                        "properties": {
+                          "font": {
+                            "type": "string",
+                            "enum": [
+                              "poppins",
+                              "dm-sans",
+                              "playfair",
+                              "label"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "font"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "builtin"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "brand"
+                      },
+                      "brand": {
+                        "type": "object",
+                        "properties": {
+                          "fontId": {
+                            "type": "string",
+                            "pattern": "^bf_[a-z0-9]{12,32}$",
+                            "description": "A brand font added to the organization (content.brandFont fontId, bf_ followed by letters and digits)"
+                          }
+                        },
+                        "required": [
+                          "fontId"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "brand"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voiceId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "look": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "const": "sliders"
+                      },
+                      "sliders": {
+                        "type": "object",
+                        "properties": {
+                          "exposure": {
+                            "type": "number",
+                            "minimum": -2,
+                            "maximum": 2
+                          },
+                          "temperature": {
+                            "type": "number",
+                            "minimum": -0.5,
+                            "maximum": 0.5
+                          },
+                          "tint": {
+                            "type": "number",
+                            "minimum": -0.5,
+                            "maximum": 0.5
+                          },
+                          "contrast": {
+                            "type": "number",
+                            "minimum": 0.5,
+                            "maximum": 1.5
+                          },
+                          "brightness": {
+                            "type": "number",
+                            "minimum": -0.25,
+                            "maximum": 0.25
+                          },
+                          "saturation": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "shadowWarmth": {
+                            "type": "number",
+                            "minimum": -0.1,
+                            "maximum": 0.1
+                          }
+                        },
+                        "required": [
+                          "exposure",
+                          "temperature",
+                          "tint",
+                          "contrast",
+                          "brightness",
+                          "saturation",
+                          "shadowWarmth"
+                        ]
+                      },
+                      "autoCorrect": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "sliders"
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "referrer"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
       "id": "setContentCadence",
       "domain": "content",
       "summary": "Replace a Content Calendar account's weekly posting schedule.",
@@ -5713,6 +6633,88 @@ export const CLI_MANIFEST: CliManifest = {
         "required": [
           "accountId",
           "slots"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "id": "setFootageExcluded",
+      "domain": "videos",
+      "summary": "Mark b-roll footage so Video Editor 2 never uses it again, or allow it again.",
+      "description": "Mark b-roll footage so Video Editor 2 never uses it again, or allow it again. target is one scene ({\"type\":\"segment\",\"segment\":{\"segmentId\":\"...\"}}) or a whole uploaded clip ({\"type\":\"clip\",\"clip\":{\"clipKey\":\"...\"}}), which marks every scene cut from it. Use it when a shot keeps getting swapped out, is off brand, blurry or shows something that must not be posted; swapping a shot with requestVideoEdit only changes one video. Take segmentId and clipKey from a shot in getVideoEditor or from queryData videos.footage. excluded true keeps it out of every new story, cut, recut and edit (a shot, insertLine or addShot change naming it is refused); excluded false allows it again. Versions that already use it keep it until the shot is swapped. A clip relabelled later can get new scenes, which are not excluded. Returns scenes, how many scenes were changed.",
+      "type": "mutation",
+      "path": [
+        "api",
+        "media",
+        "setBrollExcluded"
+      ],
+      "inputJsonSchema": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "segment"
+                  },
+                  "segment": {
+                    "type": "object",
+                    "properties": {
+                      "segmentId": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 64
+                      }
+                    },
+                    "required": [
+                      "segmentId"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "segment"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "clip"
+                  },
+                  "clip": {
+                    "type": "object",
+                    "properties": {
+                      "clipKey": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      }
+                    },
+                    "required": [
+                      "clipKey"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "clip"
+                ]
+              }
+            ],
+            "description": "The footage to keep out of videos: {\"type\":\"segment\",\"segment\":{\"segmentId\":\"...\"}} for one scene, or {\"type\":\"clip\",\"clip\":{\"clipKey\":\"...\"}} for every scene of an uploaded clip."
+          },
+          "excluded": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "excluded",
+          "target"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       }
@@ -7808,6 +8810,40 @@ export const CLI_MANIFEST: CliManifest = {
                                 "required": [
                                   "type",
                                   "sendWalletPush"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "sendEmail"
+                                  },
+                                  "sendEmail": {
+                                    "type": "object",
+                                    "properties": {
+                                      "senderId": {
+                                        "type": "string",
+                                        "description": "The mailbox to send from: an organization.EmailSender senderId."
+                                      },
+                                      "subject": {
+                                        "type": "string"
+                                      },
+                                      "markdown": {
+                                        "type": "string",
+                                        "description": "The email body in markdown. Takes the same placeholders as a text action."
+                                      }
+                                    },
+                                    "required": [
+                                      "senderId",
+                                      "subject",
+                                      "markdown"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "sendEmail"
                                 ]
                               }
                             ]
@@ -10690,7 +11726,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "updateContentPost",
       "domain": "content",
       "summary": "Change a Content Calendar post, or push an idea into the queue.",
-      "description": "Change a Content Calendar post, or push an idea into the queue. postId is a content.post from queryData; patch holds only the fields to change. stage moves it: idea (ideas list), draft (being made, off the calendar) or ready (approved to post: queued and dated by the planner). A post that has left the ideas list cannot go back to idea (archive it and add a new idea instead), and its kind can then only switch between reel and trial_reel. Moving to ready, or saving a post that is ready, approves it as you: approvedAt, approvedBy and, for a post made in Content Studio (projectId set), approvedVersionId, the version that will be posted. A Content Studio post needs a finished version and no mediaUrls; any other post needs mediaUrls that fit the kind (one video for a reel or trial reel, one image for a static, two to ten for a carousel), files in this organization's library or Content Studio, public or private. Without stage, a draft whose content is complete moves to ready on its own when the account auto-approves its kind (approvedBy auto). A post leaving the ideas list joins the end of its kind's queue unless queuePosition is sent. queuePosition (0 first) moves the post to that place in its list: the ideas list for an idea, otherwise its kind's queue of ready posts that are not pinned (pinned posts have no place in the queue; unpin with scheduledAt null in the same call). A position past the end puts it last, the rest of the list keeps its order, and the planner then re-dates the queue. Read a list's current order from queryData content.post sorted by queueOrder, then timeCreated. scheduledAt pins it to that future UTC instant (scheduledBy manual); scheduledAt null unpins it. Editing a reel or trial reel idea or draft with no project and no media pushes its automatic send to Content Studio back to five minutes from now. Once a post has a Content Studio project its formatId and brief are fixed. archive: true (with no patch) archives the post: it leaves the ideas list, queue and calendar and its slot goes to the next post; a published post stays on Instagram and is marked cancelled instead; a post that is publishing right now is refused. A publishing, published or archived post cannot otherwise be edited. Returns the post.",
+      "description": "Change a Content Calendar post, or push an idea into the queue. postId is a content.post from queryData; patch holds only the fields to change. stage moves it: idea (ideas list), draft (being made, off the calendar) or ready (approved to post: queued and dated by the planner). A post that has left the ideas list cannot go back to idea (archive it and add a new idea instead), and its kind can then only switch between reel and trial_reel. Moving to ready, or saving a post that is ready, approves it as you: approvedAt, approvedBy and, for a post made in Content Studio (projectId set), approvedVersionId, the version that will be posted. A Content Studio post needs a finished version and no mediaUrls; any other post needs mediaUrls that fit the kind (one video for a reel or trial reel, one image for a static, two to ten for a carousel), files in this organization's library or Content Studio, public or private. A static post's images go through the statics studio: the photos become one studio piece cropped to one shape (the format's usual shape, else the one that keeps the most of the photos), approved on its own, and its images replace mediaUrls about a minute later. To write or rewrite a caption, call writePostCaption rather than writing one yourself. Without stage, a draft whose content is complete moves to ready on its own when the account auto-approves its kind (approvedBy auto). A post leaving the ideas list joins the end of its kind's queue unless queuePosition is sent. queuePosition (0 first) moves the post to that place in its list: the ideas list for an idea, otherwise its kind's queue of ready posts that are not pinned (pinned posts have no place in the queue; unpin with scheduledAt null in the same call). A position past the end puts it last, the rest of the list keeps its order, and the planner then re-dates the queue. Read a list's current order from queryData content.post sorted by queueOrder, then timeCreated. scheduledAt pins it to that future UTC instant (scheduledBy manual); scheduledAt null unpins it. Editing a reel or trial reel idea or draft with no project and no media pushes its automatic send to Content Studio back to five minutes from now. Once a post has a Content Studio project its formatId and brief are fixed. archive: true (with no patch) archives the post: it leaves the ideas list, queue and calendar and its slot goes to the next post; a published post stays on Instagram and is marked cancelled instead; a post that is publishing right now is refused. A publishing, published or archived post cannot otherwise be edited. Returns the post.",
       "type": "mutation",
       "path": [
         "api",
@@ -11199,7 +12235,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "updateFormat",
       "domain": "content",
       "summary": "Change, share or retire a format you wrote with createFormat.",
-      "description": "Change, share or retire a format you wrote with createFormat. formatId is its usr_ id; patch holds only the fields to change: name, description, style, difficulty, sourceUrl, recipe (the whole recipe, replacing the stored one; recipe is the same shape as a catalog format's template in formats.format: visual is { type: reel, reel: { length, hook, beats: [{ label, seconds, direction, line? }], onScreenText, audio, voice (voiceover, raw or none), onCamera } } or { type: static, static: { layout, slides: [{ label, direction }], textOnImage, photoStyle } }, with caption { opening, body, close, example }, shots [{ subject (food, drink, ambience, exterior, preparation, staff, signage or misc), what }], needs [] and mistakes []. Write it the way the catalog recipes read: concrete directions a person filming could follow, with timings on reel beats.), shareWithOrganization (true shares it with this organization's team, false makes it personal again) and status (retired removes it from every picker; posts and videos made from it keep resolving) and parentFormatId (the group to make it a version of, or null to make it a group of its own; a format with versions cannot become a version) and requiredSoundId (the audioId of the one sound this format only works with, because the song is the joke or the cuts are timed to it; videos made from it then always use that sound; null clears it). A format is either a group (a reusable pattern several posts share) or a version of one group: the recipe for remaking one specific post in that group. parentFormatId names the group a version belongs to; leave it out or null for a group. The group must be a published organic format of the same kind that you can see, and it cannot itself be a version. style is the format's category, which is how the pickers group formats. A reel takes one of on_screen_hook (the words carry the post, over any footage: a relatable line, an aesthetic line, a call to share or tag, or a guide with a label on each shot), trending_audio (the sound carries it: a song people know cut to its beats, a meme sound acted out, or a voiceover), staff_on_camera (the people are why it works: a skit, or someone talking to camera), events_news (an occasion carries it: an event, an opening, an offer, press or a giveaway), no_hook (the food or the place carries it, with or without a caption: a build, one great moment, a sizzle, a space tour), guests_story (real guests on camera, or the owner telling the story); a static takes one of food (the finished food or drink is the star), made (how a dish or drink is made, step by step), team (the staff and what they do), place (the room, the building and walking in), guests (guests, their reactions and their messages), news (openings, offers, giveaways, new items, milestones and press), community (events, recaps and the neighborhood), fun (memes, trends, skits and relatable posts), story (the owner's story and why the place exists). A version always takes its group's category, so style only matters for a group. Only the person who wrote a format can change it; catalog formats cannot be edited, so duplicate one with createFormat instead. Editing a format changes future briefs only, never a video already made from it. Returns the updated format.",
+      "description": "Change, share or retire a format you wrote with createFormat. formatId is its usr_ id; patch holds only the fields to change: name, description, style, difficulty, sourceUrl, recipe (the whole recipe, replacing the stored one; recipe is the same shape as a catalog format's template in formats.format: visual is { type: reel, reel: { length, hook, beats: [{ label, seconds, direction, line? }], onScreenText, audio, voice (voiceover, raw or none), onCamera } } or { type: static, static: { layout, slides: [{ label, direction }], textOnImage, photoStyle } }, with caption { opening, body, close, example }, shots [{ subject (food, drink, ambience, exterior, preparation, staff, signage or misc), what }], needs [] and mistakes []. Write it the way the catalog recipes read: concrete directions a person filming could follow, with timings on reel beats.), shareWithOrganization (true shares it with this organization's team, false makes it personal again) and status (retired removes it from every picker; posts and videos made from it keep resolving) and parentFormatId (the group to make it a version of, or null to make it a group of its own; a format with versions cannot become a version) and requiredSoundId (the audioId of the one sound this format only works with, because the song is the joke or the cuts are timed to it; videos made from it then always use that sound; null clears it). A format is either a group (a reusable pattern several posts share) or a version of one group: the recipe for remaking one specific post in that group. parentFormatId names the group a version belongs to; leave it out or null for a group. The group must be a published organic format of the same kind that you can see, and it cannot itself be a version. style is the format's category, which is how the pickers group formats. A reel takes one of on_screen_hook (the words carry the post, over any footage: a relatable line, an aesthetic line, a call to share or tag, or a guide with a label on each shot), trending_audio (the sound carries it: a song people know cut to its beats, a meme sound acted out, or a voiceover), staff_on_camera (the people are why it works: a skit, or someone talking to camera), events_news (an occasion carries it: an event, an opening, an offer, press or a giveaway), no_hook (the food or the place carries it, with or without a caption: a build, one great moment, a sizzle, a space tour), guests_story (real guests on camera, or the owner telling the story); a static takes one of no_edit (real photos posted as they are, with nothing written on them; the caption carries the words), simple (real photos with one short line on each: a dish's name, a one-liner, a question or a meme caption), layout (a designed graphic: a poster, a flyer, a split screen, a menu, a letter or a card of steps), screenshot (someone else's page posted as it is: an article, an award list or a review, cropped to the part about you). A version always takes its group's category, so style only matters for a group. Only the person who wrote a format can change it; catalog formats cannot be edited, so duplicate one with createFormat instead. Editing a format changes future briefs only, never a video already made from it. Returns the updated format.",
       "type": "mutation",
       "path": [
         "api",
@@ -11238,15 +12274,10 @@ export const CLI_MANIFEST: CliManifest = {
                   {
                     "type": "string",
                     "enum": [
-                      "food",
-                      "made",
-                      "team",
-                      "place",
-                      "guests",
-                      "news",
-                      "community",
-                      "fun",
-                      "story",
+                      "no_edit",
+                      "simple",
+                      "layout",
+                      "screenshot",
                       "on_screen_hook",
                       "trending_audio",
                       "staff_on_camera",
@@ -11359,7 +12390,8 @@ export const CLI_MANIFEST: CliManifest = {
                                       "held",
                                       "opener",
                                       "labels",
-                                      "none"
+                                      "none",
+                                      "build"
                                     ]
                                   },
                                   "held": {
@@ -11731,7 +12763,7 @@ export const CLI_MANIFEST: CliManifest = {
           },
           "foodCreditAmountCents": {
             "type": "integer",
-            "minimum": 2500
+            "description": "Dining credit per creator visit, in cents (2500 or more). 0 means a set menu: creators get a fixed list of items at the restaurant instead of a dollar credit, so no amount is shown on the creator page, brief or recruitment ads. 0 cannot be combined with reimbursementEnabled."
           },
           "landingPageConfirmed": {
             "type": "boolean"
@@ -11904,21 +12936,6 @@ export const CLI_MANIFEST: CliManifest = {
               }
             ],
             "description": "The ad set of this location's recruitment campaign. Omit to preserve; send null to clear."
-          },
-          "recruitmentStatus": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "active",
-                  "paused"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The saved status of this location's recruitment campaign. This does not start or pause anything on Meta; use ads_update_entity on the campaign with fields.status for that. Omit to preserve; send null to clear."
           }
         },
         "required": [
@@ -11931,7 +12948,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "updateJob",
       "domain": "core",
       "summary": "Edit, pause, resume or cancel a job set up with scheduleJob.",
-      "description": "Edit, pause, resume or cancel a job set up with scheduleJob. Send its scheduleId and only the fields to change: title, brief, doneWhen, repeat, or status (paused stops runs, active resumes them, cancelled ends the job for good). A new repeat or a resume moves the next run to the next matching time.",
+      "description": "Edit, pause, resume or cancel a job set up with scheduleJob. Send its scheduleId and only the fields to change: title, brief (for a job installed from the job library, the restaurant's notes under the library brief), doneWhen, repeat, notify, or status (paused stops runs, active resumes them, cancelled ends the job for good). A new repeat or a resume moves the next run to the next matching time.",
       "type": "mutation",
       "path": [
         "api",
@@ -11953,9 +12970,8 @@ export const CLI_MANIFEST: CliManifest = {
           },
           "brief": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 3500,
-            "description": "What each run does, standing alone: the worker sees only this and today's date."
+            "description": "What each run does. For a job installed from the library, the restaurant's notes added under the template's brief; empty clears them."
           },
           "doneWhen": {
             "type": "string",
@@ -11965,6 +12981,39 @@ export const CLI_MANIFEST: CliManifest = {
           },
           "repeat": {
             "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "const": "hourly"
+                  },
+                  "hourly": {
+                    "type": "object",
+                    "properties": {
+                      "everyHours": {
+                        "type": "number",
+                        "const": 6,
+                        "description": "Hours between runs, always 6. Runs never start in the 9 PM to 9 AM quiet hours, so this runs twice a day: at 9 AM and 3 PM plus the minute."
+                      },
+                      "minute": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 59,
+                        "description": "Minute past the hour each run starts."
+                      }
+                    },
+                    "required": [
+                      "everyHours",
+                      "minute"
+                    ]
+                  }
+                },
+                "required": [
+                  "type",
+                  "hourly"
+                ]
+              },
               {
                 "type": "object",
                 "properties": {
@@ -12014,7 +13063,7 @@ export const CLI_MANIFEST: CliManifest = {
                         ]
                       },
                       "time": {
-                        "$ref": "#/properties/repeat/anyOf/0/properties/daily/properties/time"
+                        "$ref": "#/properties/repeat/anyOf/1/properties/daily/properties/time"
                       }
                     },
                     "required": [
@@ -12044,7 +13093,7 @@ export const CLI_MANIFEST: CliManifest = {
                         "maximum": 28
                       },
                       "time": {
-                        "$ref": "#/properties/repeat/anyOf/0/properties/daily/properties/time"
+                        "$ref": "#/properties/repeat/anyOf/1/properties/daily/properties/time"
                       }
                     },
                     "required": [
@@ -12073,7 +13122,7 @@ export const CLI_MANIFEST: CliManifest = {
                         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
                       },
                       "time": {
-                        "$ref": "#/properties/repeat/anyOf/0/properties/daily/properties/time"
+                        "$ref": "#/properties/repeat/anyOf/1/properties/daily/properties/time"
                       }
                     },
                     "required": [
@@ -12087,7 +13136,17 @@ export const CLI_MANIFEST: CliManifest = {
                   "once"
                 ]
               }
-            ]
+            ],
+            "description": "When it runs, in the organization's timezone. hourly (every 1, 2, 3, 4 or 6 hours from 9 AM), daily, weekly (a weekday), monthly (day 1 to 28) or once (a date), each with a time between 09:00 and 20:59."
+          },
+          "notify": {
+            "type": "string",
+            "enum": [
+              "always",
+              "whenNeeded",
+              "never"
+            ],
+            "description": "Recurring jobs that report to a chat only: always texts every run's result, whenNeeded lets a run with nothing worth saying stay quiet, never keeps finished runs in the Jobs view. A run that fails or asks a question always reaches the chat, and a one-time job always reports."
           },
           "status": {
             "type": "string",
@@ -13738,6 +14797,42 @@ export const CLI_MANIFEST: CliManifest = {
           "sections",
           "features",
           "metadata"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
+      "id": "writePostCaption",
+      "domain": "content",
+      "summary": "Write a Content Calendar post's Instagram caption and save it on the post.",
+      "description": "Write a Content Calendar post's Instagram caption and save it on the post. Use this instead of writing a caption yourself. postId is a content.post from queryData. The writer looks at the post itself (a static post's images and the menu items in its photos, or what a Content Studio video says and shows), the restaurant's voice and selling points notes, its review digest, its best captions on Instagram from the last year and the format's caption recipe, and keeps to facts it was given. When the post already has a caption it is replaced; note says what to change (\"shorter\", \"lead with the brisket\", \"mention the patio\") and is optional. The caption is saved only if nobody changed it while the new one was being written. A static post needs its images first. A publishing, published or archived post is refused. Takes about 10 to 20 seconds. Returns the post.",
+      "type": "mutation",
+      "path": [
+        "api",
+        "contentCalendar",
+        "writeCaption"
+      ],
+      "inputJsonSchema": {
+        "type": "object",
+        "properties": {
+          "postId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "postId"
         ],
         "$schema": "http://json-schema.org/draft-07/schema#"
       }
