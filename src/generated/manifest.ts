@@ -5699,6 +5699,58 @@ export const CLI_MANIFEST: CliManifest = {
       }
     },
     {
+      "id": "saveReviewLink",
+      "domain": "videos",
+      "summary": "Make or change a review link where the team watches a set of videos and comments on them.",
+      "description": "Make or change a review link where the team watches a set of videos and comments on them. It is a page where people signed in to this organization watch a set of Video Editor 2 videos, mark each Looks good or Needs changes and leave comments, which change nothing in the videos. Leave out linkId to make a new link (title and projectIds required); pass linkId to change one, sending only the fields to change. projectIds is the whole ordered list of videos (videos.video projectId, Video Editor 2 videos only, at most 50): to add or remove one, read the current list from queryData content.reviewLinkVideo (by linkId, ordered by position) and send it back changed. The page plays each video's current version, so a recut shows up on the same link. intro is optional text under the title (null clears it). closed true closes the link to new marks and comments while keeping what was said; closed false opens it again. Anyone who opens the link must be signed in to this organization. Read what people said with queryData content.versionReview filtered by reviewLinkId. Returns the link's url to send.",
+      "type": "mutation",
+      "path": [
+        "api",
+        "reviewLinks",
+        "save"
+      ],
+      "inputJsonSchema": {
+        "type": "object",
+        "properties": {
+          "linkId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "intro": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "projectIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "closed": {
+            "type": "boolean"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      }
+    },
+    {
       "id": "scheduleJob",
       "domain": "core",
       "summary": "Set up a job that runs on its own for this organization, from every few hours to once a month.",
@@ -6379,8 +6431,8 @@ export const CLI_MANIFEST: CliManifest = {
     {
       "id": "setBrandDefaults",
       "domain": "videos",
-      "summary": "Set the font, voice and color look new Video Editor 2 videos of one brand start with.",
-      "description": "Set the font, voice and color look new Video Editor 2 videos of one brand start with. referrer is the brand (one of the organization's sites). font is {\"type\":\"builtin\",\"builtin\":{\"font\":\"dm-sans|poppins|playfair|label\"}} or one of the organization's own fonts as {\"type\":\"brand\",\"brand\":{\"fontId\":\"bf_...\"}} (queryData content.brandFont lists them); voiceId is an ElevenLabs voice from listVideoVoices, including the organization's own custom voices. look is the brand's color grade as {\"type\":\"sliders\",\"sliders\":{exposure, temperature, tint, contrast, brightness, saturation, shadowWarmth}} with every slider given: exposure in stops (-2 to 2, neutral 0), temperature and tint as warm or green shifts (-0.5 to 0.5, neutral 0), contrast (0.5 to 1.5, neutral 1), brightness (-0.25 to 0.25, neutral 0), saturation (0 to 2, neutral 1), shadowWarmth (-0.1 to 0.1, neutral 0). Add \"autoCorrect\":true to the look to even out white balance and brightness between clips before the grade; leave it out to keep each scene's own light. Leave a field out to keep it, or send null to go back to Feast's default (DM Sans, the standard voice, no grade). A font or voice passed to generateVideo still wins for that video, and videos already made keep theirs. Read the current defaults with queryData content.brandDefaults. Returns the brand's saved defaults.",
+      "summary": "Set the font, voice, color look and text size new Video Editor 2 videos of one brand start with.",
+      "description": "Set the font, voice, color look and text size new Video Editor 2 videos of one brand start with. referrer is the brand (one of the organization's sites). font is {\"type\":\"builtin\",\"builtin\":{\"font\":\"dm-sans|poppins|playfair|label\"}} or one of the organization's own fonts as {\"type\":\"brand\",\"brand\":{\"fontId\":\"bf_...\"}} (queryData content.brandFont lists them); voiceId is an ElevenLabs voice from listVideoVoices, including the organization's own custom voices. look is the brand's color grade as {\"type\":\"sliders\",\"sliders\":{exposure, temperature, tint, contrast, brightness, saturation, shadowWarmth}} with every slider given: exposure in stops (-2 to 2, neutral 0), temperature and tint as warm or green shifts (-0.5 to 0.5, neutral 0), contrast (0.5 to 1.5, neutral 1), brightness (-0.25 to 0.25, neutral 0), saturation (0 to 2, neutral 1), shadowWarmth (-0.1 to 0.1, neutral 0). Add \"autoCorrect\":true to the look to even out white balance and brightness between clips before the grade; leave it out to keep each scene's own light. textScale multiplies the size of every piece of on-screen text (headline, captions, line text, end card) from 0.6 to 1.4 in steps of 0.05, so 0.8 is 20% smaller; 1 is the standard size. Leave a field out to keep it, or send null to go back to Feast's default (DM Sans, the standard voice, no grade, standard text size). A font or voice passed to generateVideo still wins for that video, and videos already made keep theirs. Read the current defaults with queryData content.brandDefaults. Returns the brand's saved defaults.",
       "type": "mutation",
       "path": [
         "api",
@@ -6544,6 +6596,19 @@ export const CLI_MANIFEST: CliManifest = {
                     ]
                   }
                 ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "textScale": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.6,
+                "maximum": 1.4,
+                "multipleOf": 0.05
               },
               {
                 "type": "null"
@@ -12731,7 +12796,7 @@ export const CLI_MANIFEST: CliManifest = {
       "id": "updateInfluencerBoardConfig",
       "domain": "creators",
       "summary": "Create or update a location's creator program.",
-      "description": "Create or update a location's creator program. It is an upsert, one per locationId; omitted fields are left alone. Settings change what creators are promised and texted, so never set reimbursementEnabled unless the client asks. Changing maxCreatorsPerMonth can pause or restart the location's recruitment ads immediately. agentPaused: true stops the creator AI agent's texts. applicationsClosed: true stops the location taking new creator applications (the form leaves it out, or says it is not taking applications when it is the only one; invite links still work) without touching applications already in or booked visits. identityHidden: true keeps the restaurant's name, logo and address off the creator application page and the application, decline and denial texts until a creator is approved, showing \"a restaurant in <city>\" instead. Read the current settings with queryData creators.creatorBoardConfig filtered on configId = locationId. locationId from queryData interface.location.",
+      "description": "Create or update a location's creator program. It is an upsert, one per locationId; omitted fields are left alone. Settings change what creators are promised and texted, so never set reimbursementEnabled unless the client asks. Changing maxCreatorsPerMonth can pause or restart the location's recruitment ads immediately. agentPaused: true stops the creator AI agent's texts. applicationsClosed: true stops the location taking new creator applications (the form leaves it out, or says it is not taking applications when it is the only one; invite links still work) without touching applications already in or booked visits. identityHidden: true keeps the restaurant's name, logo and address off the creator application page and the application, decline and denial texts until a creator is approved, showing \"a restaurant in <city>\" instead. instagramHandle and tiktokHandle are the restaurant's own accounts the creator agent tells creators to tag. Read the current settings with queryData creators.creatorBoardConfig filtered on configId = locationId. locationId from queryData interface.location.",
       "type": "mutation",
       "path": [
         "api",
@@ -12891,6 +12956,30 @@ export const CLI_MANIFEST: CliManifest = {
           "applicationsClosed": {
             "type": "boolean",
             "description": "true stops this location taking new creator applications; false opens it again. Applications already in, approved creators and booked visits are untouched, and invite links still work. Omit to preserve."
+          },
+          "instagramHandle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The restaurant's own Instagram username for this location, with or without @, or a link to the profile. The creator SMS agent gives it when a creator asks which account to tag. Omit to preserve; send null or an empty string to clear."
+          },
+          "tiktokHandle": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The restaurant's own TikTok username for this location, with or without @, or a link to the profile. Omit to preserve; send null or an empty string to clear."
           },
           "identityHidden": {
             "type": "boolean",
